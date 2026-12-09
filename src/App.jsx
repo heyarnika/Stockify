@@ -6,6 +6,7 @@ import Login from './pages/Login';
 import CreateAccount from './pages/CreateAccount';
 import Advisor from './pages/Advisor';
 import Historical from './pages/Historical'; // Added import
+import IPO from './pages/IPO';
 import Profile from './pages/Profile';       // Added import
 
 function App() {
@@ -20,6 +21,7 @@ function App() {
         {/* Private/Internal Routes */}
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/predict" element={<Predict />} />
+        <Route path="/ipo" element={<IPO />} />
         <Route path="/advisor" element={<Advisor />} />
         <Route path="/historical" element={<Historical />} /> {/* Added Route */}
         <Route path="/profile" element={<Profile />} />       {/* Added Route */}

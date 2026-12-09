@@ -1,0 +1,64 @@
+name: Train IPO regression model
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/ipo-regression-predictor]
+    paths:
+      - 'backend/ipo_training.py'
+      - '.github/workflows/train-ipo.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: backend/req.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - name: Verify React production build
+        run: |
+          npm ci
+          npm run build
+      - name: Install regression dependencies
+        run: python -m pip install pandas numpy scipy scikit-learn
+      - name: Download public historical dataset
+        run: |
+          curl --fail --location --retry 3 --output "/tmp/Initial Public Offering 00.csv" \
+            "https://raw.githubusercontent.com/nathriddhima/Indian-IPO-EDA/main/Initial%20Public%20Offering%2000.csv"
+      - name: Train and verify models
+        run: |
+          python backend/ipo_training.py --csv "/tmp/Initial Public Offering 00.csv"
+          python -m compileall -q backend/ipo_training.py backend/ipo_predictor.py
+          python - <<'PY'
+          import sys
+          sys.path.insert(0, 'backend')
+          from ipo_predictor import predict_ipo
+          result = predict_ipo({
+              'issue_size': 500, 'offer_price': 100,
+              'qib': 20, 'hni': 12, 'rii': 5, 'total': 12
+          })
+          assert result['status'] == 'success', result
+          assert result['range_low'] <= result['range_high'], result
+          print(result)
+          PY
+      - name: Commit trained portable coefficients
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add backend/ipo_model.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Train IPO Huber and quantile regression models"
+            git fetch origin "$GITHUB_REF_NAME"
+            git rebase "origin/$GITHUB_REF_NAME"
+            git push origin "HEAD:$GITHUB_REF_NAME"
+          fi
