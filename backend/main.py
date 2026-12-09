@@ -13,6 +13,7 @@ from database import users, predictions
 # Custom logic imports
 from gemini_chat import get_chat_response
 from model_logic import get_dynamic_forecast
+from ipo_predictor import predict_ipo, model_information, IPOModelUnavailable
 
 app = Flask(__name__)
 app.config["SECRET_KEY"] = "stockify_secure_key_2026"
@@ -105,6 +106,24 @@ def get_historical_data():
     except Exception as e:
         print(f"ERROR in historical_data: {str(e)}")
         return jsonify({"status": "error", "message": str(e)}), 500
+
+# ================= IPO LISTING GAIN REGRESSION =================
+
+@app.route("/ipo/predict", methods=["POST"])
+def ipo_prediction():
+    try:
+        return jsonify(predict_ipo(request.get_json(silent=True)))
+    except ValueError as error:
+        return jsonify({"error": str(error)}), 400
+    except IPOModelUnavailable as error:
+        return jsonify({"error": str(error)}), 503
+
+@app.route("/ipo/models", methods=["GET"])
+def ipo_model_metrics():
+    try:
+        return jsonify(model_information())
+    except IPOModelUnavailable as error:
+        return jsonify({"error": str(error)}), 503
 
 # ================= OTHER ROUTES =================
 
