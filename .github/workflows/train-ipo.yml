@@ -21,6 +21,14 @@ jobs:
           python-version: '3.11'
           cache: pip
           cache-dependency-path: backend/req.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - name: Verify React production build
+        run: |
+          npm ci
+          npm run build
       - name: Install regression dependencies
         run: python -m pip install pandas numpy scipy scikit-learn
       - name: Download public historical dataset
